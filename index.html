@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roleta Suprema</title>
+    <style>
+        :root {
+            --primary-red: #e63946;
+            --dark-red: #a80000;
+            --black: #1a1a1a;
+            --gold: #ffcc00;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--black);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 { color: var(--primary-red); text-transform: uppercase; margin-bottom: 30px; }
+
+        .game-container {
+            display: flex;
+            gap: 50px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .wheel-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .wheel-container {
+            position: relative;
+            width: 250px;
+            height: 250px;
+            margin-bottom: 20px;
+        }
+
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 6px solid var(--primary-red);
+            transition: transform 4s cubic-bezier(0.15, 0, 0.15, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .arrow {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0; height: 0; 
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 25px solid var(--gold);
+            z-index: 10;
+        }
+
+        #wheelTopic {
+            background: conic-gradient(
+                var(--primary-red) 0deg 180deg,
+                var(--dark-red) 180deg 360deg
+            );
+        }
+
+        #wheelNames {
+            background: conic-gradient(
+                var(--primary-red) 0deg 120deg,
+                var(--dark-red) 120deg 240deg,
+                #660000 240deg 360deg
+            );
+        }
+
+        .label {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            font-weight: bold;
+            padding-top: 30px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        #display-result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #222;
+            border-radius: 15px;
+            border-left: 8px solid var(--primary-red);
+            min-width: 300px;
+            text-align: center;
+        }
+
+        .res-highlight { color: var(--gold); font-size: 1.4rem; display: block; margin: 10px 0; }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+
+        .btn-main { background-color: var(--primary-red); color: white; }
+        .btn-main:hover { background-color: #ff4d5a; transform: scale(1.05); }
+        .btn-main:disabled { background-color: #444; cursor: not-allowed; }
+        .btn-prenda { background-color: #555; color: white; margin-top: 15px; }
+
+    </style>
+</head>
+<body>
+
+    <h1>Roleta Suprema</h1>
+
+    <div class="game-container">
+        <div class="wheel-box">
+            <h3>1. O Tópico</h3>
+            <div class="wheel-container">
+                <div class="arrow"></div>
+                <div id="wheelTopic" class="wheel">
+                    <div class="label" style="transform: rotate(90deg);">DESAFIO</div>
+                    <div class="label" style="transform: rotate(270deg);">VERDADE</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="wheel-box">
+            <h3>2. Quem Joga?</h3>
+            <div class="wheel-container">
+                <div class="arrow"></div>
+                <div id="wheelNames" class="wheel">
+                    <div class="label" style="transform: rotate(60deg);">MIGUEL</div>
+                    <div class="label" style="transform: rotate(180deg);">BIA</div>
+                    <div class="label" style="transform: rotate(300deg);">MARCOS</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="display-result">Aperte o botão para iniciar a rodada!</div>
+
+    <button id="spinBtn" class="btn-main" onclick="startRound()">Girar Sequência</button>
+    <button class="btn-prenda" onclick="mostrarPrenda()">Pagar Prenda</button>
+
+    <script>
+        const wTopic = document.getElementById('wheelTopic');
+        const wNames = document.getElementById('wheelNames');
+        const resDiv = document.getElementById('display-result');
+        const btn = document.getElementById('spinBtn');
+
+        let rotTopic = 0;
+        let rotNames = 0;
+        const nomes = ["Marcos", "Bia", "Miguel"];
+        const prendas = [
+            "Pague 15 agachamentos.",
+            "Deixe o grupo postar um 'Oi' no seu status do WhatsApp.",
+            "Coma uma colher de farinha.",
+            "Imite uma galinha por 30 segundos.",
+            "Fique um round sem falar nada."
+        ];
+
+        function getNominado(rotation) {
+            const deg = rotation % 360;
+            if (deg >= 0 && deg < 120) return nomes[2]; // Miguel
+            else if (deg >= 120 && deg < 240) return nomes[1]; // Bia
+            return nomes[0]; // Marcos
+        }
+
+        async function startRound() {
+            btn.disabled = true;
+
+            // 1. Girar Tópico
+            resDiv.innerText = "Sorteando Tópico...";
+            rotTopic += 1800 + Math.floor(Math.random() * 360);
+            wTopic.style.transform = `rotate(${rotTopic}deg)`;
+            await new Promise(r => setTimeout(r, 4000));
+            const topico = (rotTopic % 360 > 180) ? "VERDADE" : "DESAFIO";
+
+            // 2. Girar Quem Pergunta
+            resDiv.innerText = `Tópico: ${topico}. Sorteando quem pergunta...`;
+            rotNames += 1800 + Math.floor(Math.random() * 360);
+            wNames.style.transform = `rotate(${rotNames}deg)`;
+            await new Promise(r => setTimeout(r, 4000));
+            const primeiro = getNominado(rotNames);
+
+            // 3. Girar Quem Responde
+            resDiv.innerText = `${primeiro} vai perguntar... Sorteando quem responde...`;
+            
+            // Força um giro que não caia no mesmo nome
+            let extra;
+            let segundo;
+            do {
+                extra = Math.floor(Math.random() * 360);
+                segundo = getNominado(rotNames + 1800 + extra);
+            } while (segundo === primeiro);
+
+            rotNames += 1800 + extra;
+            wNames.style.transform = `rotate(${rotNames}deg)`;
+            await new Promise(r => setTimeout(r, 4000));
+            
+            resDiv.innerHTML = `
+                <span class="res-highlight">${topico}!</span>
+                <strong>${primeiro}</strong> pergunta/desafia para <strong>${segundo}</strong>.
+            `;
+            btn.disabled = false;
+        }
+
+        function mostrarPrenda() {
+            const p = prendas[Math.floor(Math.random() * prendas.length)];
+            alert("⚠️ PRENDA: " + p);
+        }
+    </script>
+</body>
+</html>
